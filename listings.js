@@ -177,14 +177,18 @@ window.FB_USER_READY.then(function (readyUser) {
 
   function renderListings() {
     const lots = getListingsByFarmer(user.phone);
+    const matchesCount = countMatchedDemandsForFarmer(user.phone);
+    const enquiriesCount = countActiveEnquiries(user.phone);
 
-    document.getElementById("stat-listings").textContent = lots.length;
-
-    document.getElementById("stat-matches").textContent =
-      countMatchedDemandsForFarmer(user.phone);
-
-    document.getElementById("stat-enquiries").textContent =
-      countActiveEnquiries(user.phone);
+    if (typeof window.fbAnimateCounter === "function") {
+      window.fbAnimateCounter("stat-listings", lots.length);
+      window.fbAnimateCounter("stat-matches", matchesCount);
+      window.fbAnimateCounter("stat-enquiries", enquiriesCount);
+    } else {
+      document.getElementById("stat-listings").textContent = lots.length;
+      document.getElementById("stat-matches").textContent = matchesCount;
+      document.getElementById("stat-enquiries").textContent = enquiriesCount;
+    }
 
     emptyState.hidden = lots.length > 0;
     listingGrid.innerHTML = "";

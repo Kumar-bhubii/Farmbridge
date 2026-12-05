@@ -1,7 +1,14 @@
-
 gha-creds-*.json
 
 node_modules/
 firestore-debug.log
 firebase-debug.log
 ui-debug.log
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Netlify dev and build artifacts
+.netlify/

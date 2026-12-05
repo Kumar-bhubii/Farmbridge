@@ -95,15 +95,18 @@ demandForm.addEventListener("submit", async function (event) {
 
     function renderDemands() {
       const demands = getDemandsByBuyer(user.phone);
+      const matchesCount = countMatchedLotsForBuyer(user.phone);
+      const enquiriesCount = countActiveEnquiries(user.phone);
 
-      document.getElementById("stat-requests").textContent =
-        demands.length;
-
-      document.getElementById("stat-matches").textContent =
-        countMatchedLotsForBuyer(user.phone);
-
-      document.getElementById("stat-enquiries").textContent =
-        countActiveEnquiries(user.phone);
+      if (typeof window.fbAnimateCounter === "function") {
+        window.fbAnimateCounter("stat-requests", demands.length);
+        window.fbAnimateCounter("stat-matches", matchesCount);
+        window.fbAnimateCounter("stat-enquiries", enquiriesCount);
+      } else {
+        document.getElementById("stat-requests").textContent = demands.length;
+        document.getElementById("stat-matches").textContent = matchesCount;
+        document.getElementById("stat-enquiries").textContent = enquiriesCount;
+      }
 
       emptyState.hidden = demands.length > 0;
       demandGrid.innerHTML = "";

@@ -1,0 +1,29 @@
+# FarmBridge Netlify Configuration
+
+[build]
+  # Static site published from workspace root
+  publish = "."
+  # Netlify Serverless Functions directory
+  functions = "netlify/functions"
+
+# Route API endpoints cleanly: /api/gemini -> /.netlify/functions/gemini
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+
+# Security headers for all static resources
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Cache policy for serverless API functions
+[[headers]]
+  for = "/.netlify/functions/*"
+  [headers.values]
+    Cache-Control = "no-store, no-cache, must-revalidate, proxy-revalidate"
+    Pragma = "no-cache"
+    Expires = "0"

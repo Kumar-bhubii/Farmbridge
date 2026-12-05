@@ -2,68 +2,100 @@
 // FARMBRIDGE - main JavaScript
 // =========================================================
 
+// Check reduced motion preference for accessibility
+const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 // ---------- 0. Tell CSS that JavaScript is working ----------
 // Scroll-reveal sections are only hidden once this class exists.
 document.documentElement.classList.add("js-ready");
 
-// Very old browsers without IntersectionObserver: just show everything
-if (!("IntersectionObserver" in window)) {
+// If browser lacks IntersectionObserver or user prefers reduced motion: show everything immediately
+if (!("IntersectionObserver" in window) || prefersReducedMotion) {
   document.querySelectorAll(".reveal").forEach(function (el) {
     el.classList.add("visible");
   });
   document.querySelectorAll(".fill").forEach(function (bar) {
     bar.style.width = bar.dataset.width;
   });
+  document.querySelectorAll(".count").forEach(function (el) {
+    el.textContent = el.dataset.target || el.textContent;
+  });
 }
 
 // ---------- 1. Navbar changes colour after you scroll ----------
 const navbar = document.getElementById("navbar");
 
-window.addEventListener("scroll", function () {
-  if (window.scrollY > 40) {
-    navbar.classList.add("scrolled");
-  } else {
-    navbar.classList.remove("scrolled");
-  }
-});
+if (navbar) {
+  window.addEventListener("scroll", function () {
+    if (window.scrollY > 30) {
+      navbar.classList.add("scrolled");
+    } else {
+      navbar.classList.remove("scrolled");
+    }
+  }, { passive: true });
+}
 
 // ---------- 2. Scroll reveal animation ----------
-// IntersectionObserver tells us when an element enters the screen.
-// When it does, we add the class "visible" and CSS does the animation.
-const revealObserver = new IntersectionObserver(
-  function (entries) {
-    entries.forEach(function (entry, index) {
-      if (entry.isIntersecting) {
-        // small stagger so cards in a row appear one after another
-        setTimeout(function () {
-          entry.target.classList.add("visible");
-        }, index * 90);
+// IntersectionObserver detects when elements enter the viewport.
+// Adds .visible with smooth, natural staggering based on sibling order.
+if ("IntersectionObserver" in window && !prefersReducedMotion) {
+  const revealObserver = new IntersectionObserver(
+    function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          const el = entry.target;
 
-        // if this element contains animated bars, fill them
-        entry.target.querySelectorAll(".fill").forEach(function (bar) {
-          bar.style.width = bar.dataset.width;
-        });
+          // Cascade sibling elements smoothly
+          let delay = 0;
+          if (el.parentElement) {
+            const siblings = Array.from(el.parentElement.children).filter(function (child) {
+              return child.classList.contains("reveal");
+            });
+            const siblingIndex = siblings.indexOf(el);
+            if (siblingIndex >= 0) {
+              delay = Math.min(siblingIndex * 85, 360);
+            }
+          }
 
-        revealObserver.unobserve(entry.target); // animate only once
-      }
-    });
-  },
-  { threshold: 0.1, rootMargin: "0px 0px -40px 0px" }
-);
+          setTimeout(function () {
+            el.classList.add("visible");
 
-document.querySelectorAll(".reveal").forEach(function (el) {
-  revealObserver.observe(el);
-});
+            // Smoothly animate progress bars
+            el.querySelectorAll(".fill").forEach(function (bar) {
+              bar.style.width = bar.dataset.width;
+            });
+          }, delay);
 
-// ---------- 3. Counting numbers (0 -> target) ----------
+          revealObserver.unobserve(el);
+        }
+      });
+    },
+    { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+  );
+
+  document.querySelectorAll(".reveal").forEach(function (el) {
+    revealObserver.observe(el);
+  });
+}
+
+// ---------- 3. Smooth counting numbers (0 -> target) ----------
 function runCounter(el) {
   const target = Number(el.dataset.target);
-  const duration = 1400; // milliseconds
+  if (isNaN(target)) return;
+
+  if (prefersReducedMotion) {
+    el.textContent = target;
+    return;
+  }
+
+  const duration = 1200; // milliseconds
   const start = performance.now();
 
   function tick(now) {
     const progress = Math.min((now - start) / duration, 1);
-    el.textContent = Math.floor(progress * target);
+    // Smooth cubic ease-out deceleration
+    const ease = 1 - Math.pow(1 - progress, 3);
+    el.textContent = Math.round(ease * target);
     if (progress < 1) {
       requestAnimationFrame(tick);
     } else {
@@ -73,21 +105,23 @@ function runCounter(el) {
   requestAnimationFrame(tick);
 }
 
-const counterObserver = new IntersectionObserver(
-  function (entries) {
-    entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        runCounter(entry.target);
-        counterObserver.unobserve(entry.target);
-      }
-    });
-  },
-  { threshold: 0.6 }
-);
+if ("IntersectionObserver" in window && !prefersReducedMotion) {
+  const counterObserver = new IntersectionObserver(
+    function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          runCounter(entry.target);
+          counterObserver.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.5 }
+  );
 
-document.querySelectorAll(".count").forEach(function (el) {
-  counterObserver.observe(el);
-});
+  document.querySelectorAll(".count").forEach(function (el) {
+    counterObserver.observe(el);
+  });
+}
 
 // ---------- 4. Remember chosen language ----------
 const languageSelect = document.getElementById("language");
@@ -99,6 +133,5 @@ if (languageSelect) {
   }
   languageSelect.addEventListener("change", function () {
     localStorage.setItem("fb_language", languageSelect.value);
-    // Real translation will be added in Step 6
   });
 }
